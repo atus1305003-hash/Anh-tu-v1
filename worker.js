@@ -1,13 +1,13 @@
-// Điểm vào cho Cloudflare Workers: /api/chat chạy backend, còn lại trả về giao diện tĩnh.
-import { onRequestPost } from './functions/api/chat.js';
-
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.pathname === '/api/chat') {
-      if (request.method === 'POST') return onRequestPost({ request, env });
-      return new Response('Method Not Allowed', { status: 405 });
-    }
-    return env.ASSETS.fetch(request);
+{
+  "name": "anh-tu-v1",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  // Smart Placement: giúp Worker gọi Google Gemini từ vùng được hỗ trợ (tránh lỗi "User location is not supported" khi ở Việt Nam).
+  // Đặt ở đây để mỗi lần triển khai từ GitHub không bị trả về "Default".
+  "placement": { "mode": "smart" },
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
   }
-};
+}
