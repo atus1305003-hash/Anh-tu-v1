@@ -27,7 +27,7 @@ const MODES = {
 
 const DEEP = '\nCHẾ ĐỘ SUY LUẬN SÂU: Trước khi trả lời, hãy phân tích kỹ yêu cầu, liệt kê các dữ kiện và ràng buộc, cân nhắc ít nhất hai hướng giải rồi chọn hướng đúng nhất, tự kiểm tra lại kết quả cuối. Chỉ trình bày lập luận chính và kết luận một cách súc tích, không dài dòng.';
 
-const DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'];
+const DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
 const OK_MIME = /^(image\/(png|jpe?g|webp|gif|heic|heif)|application\/pdf|audio\/(mp4|mpeg|mp3|wav|webm|ogg|aac|x-m4a|m4a|flac))$/i;
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), {
@@ -39,6 +39,11 @@ function same(a, b) {
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
+}
+
+function passOf(request) {
+  const raw = request.headers.get('x-app-pass') || '';
+  try { return decodeURIComponent(raw); } catch { return raw; }
 }
 
 function modelList(env) {
@@ -100,7 +105,7 @@ async function callGemini(env, model, body, stream) {
 
 export async function onRequestPost({ request, env }) {
   if (!env.GEMINI_API_KEY) return json({ error: 'Chưa cấu hình GEMINI_API_KEY trong Cloudflare.' }, 500);
-  if (env.APP_PASSWORD && !same(request.headers.get('x-app-pass') || '', String(env.APP_PASSWORD)))
+  if (env.APP_PASSWORD && !same(passOf(request), String(env.APP_PASSWORD)))
     return json({ error: 'Sai hoặc thiếu mật khẩu ứng dụng.' }, 401);
 
   let b;
@@ -168,3 +173,17 @@ export async function onRequestPost({ request, env }) {
   }
   return json({ error: friendly(last.status, last.msg) }, last.status >= 400 ? last.status : 502);
 }
+
+/* Tương thích Cloudflare Workers (wrangler.jsonc có "main"): định tuyến /api/chat và phục vụ tệp tĩnh.
+   Khi chạy bằng Cloudflare Pages Functions, phần này bị bỏ qua và onRequestPost ở trên được dùng. */
+export default {
+  async fetch(request, env) {
+    const u = new URL(request.url);
+    if (u.pathname === '/api/chat') {
+      if (request.method === 'POST') return onRequestPost({ request, env });
+      return json({ error: 'Chỉ hỗ trợ phương thức POST.' }, 405);
+    }
+    if (env.ASSETS && typeof env.ASSETS.fetch === 'function') return env.ASSETS.fetch(request);
+    return new Response('Not found', { status: 404 });
+  }
+};
