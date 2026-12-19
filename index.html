@@ -140,7 +140,8 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 let chats=store.get('vai_chats',[]);if(!Array.isArray(chats))chats=[];
 let mem=store.get('vai_mem',[]);if(!Array.isArray(mem))mem=[];
 let st=Object.assign({mode:'chung',web:false,deep:false,speak:false,convo:false,recall:true},store.get('vai_set',{}));
-let cur=localStorage.getItem('vai_cur')||null,pending=[],busy=false,ctl=null,filt='';
+let cur=null;try{cur=localStorage.getItem('vai_cur')||null}catch{}
+let pending=[],busy=false,ctl=null,filt='';
 const msgs=$('#msgs'),inp=$('#inp'),fi=$('#fi');
 if(!chats.find(c=>c.id===cur))cur=null;
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
@@ -158,8 +159,8 @@ function toast(m,u){$('#tmsg').textContent=m;undo=u||null;$('#tund').hidden=!u;$
 $('#tund').onclick=()=>{if(undo)undo();undo=null;$('#toast').style.display='none'};
 
 /* ===== Giao diện sáng/tối ===== */
-function setTheme(t){document.documentElement.dataset.theme=t;localStorage.setItem('vai_theme',t);document.querySelector('meta[name=theme-color]').content=t==='dark'?'#121212':'#2563eb'}
-setTheme(localStorage.getItem('vai_theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('vai_theme',t)}catch{};document.querySelector('meta[name=theme-color]').content=t==='dark'?'#121212':'#2563eb'}
+setTheme((()=>{try{return localStorage.getItem('vai_theme')}catch{return null}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
 $('#theme').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
 
 /* ===== Markdown (an toàn: escape trước) ===== */
@@ -284,7 +285,7 @@ function pickVoice(){try{const v=speechSynthesis.getVoices();voice=v.find(x=>/^v
 if('speechSynthesis'in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 function unlockSpeech(){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch{}}
 function plain(t){return hideTag(t).replace(/```[\s\S]*?(```|$)/g,' (đoạn mã) ').replace(/`([^`]*)`/g,'$1').replace(/https?:\/\/\S+/g,' đường dẫn ').replace(/[*_#>|~]/g,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/\s+/g,' ').trim()}
-function chunks(t){const out=[];let cur='';for(const s of t.split(/(?<=[.!?…。\n])\s+/)){if((cur+' '+s).length>180&&cur){out.push(cur);cur=s}else cur=cur?cur+' '+s:s}if(cur)out.push(cur);return out}
+function chunks(t){const out=[];let cur='';for(const s of t.replace(/([.!?…。\n])\s+/g,'$1\u0001').split('\u0001')){if((cur+' '+s).length>180&&cur){out.push(cur);cur=s}else cur=cur?cur+' '+s:s}if(cur)out.push(cur);return out}
 function stopSpeak(){try{speechSynthesis.cancel()}catch{}speaking=false}
 function speak(text,done){if(!('speechSynthesis'in window)){done&&done();return}
 stopSpeak();const parts=chunks(plain(text));if(!parts.length){done&&done();return}speaking=true;
@@ -332,7 +333,7 @@ function toParts(m,keepFiles){const p=[];
 if(keepFiles)(m.files||[]).forEach(f=>f.txt!=null?p.push({text:`[Nội dung tệp "${f.name}"]\n${f.txt}`}):p.push({inlineData:{mimeType:f.mime,data:f.data}}));
 else if(m.names&&m.names.length)p.push({text:`[Đã đính kèm trước đó: ${m.names.join(', ')}]`});
 p.push({text:m.text||'Hãy phân tích tệp đính kèm.'});return{role:m.role,parts:p}}
-const hdr=()=>({'content-type':'application/json','x-app-pass':localStorage.getItem('vai_pass')||''});
+const hdr=()=>({'content-type':'application/json','x-app-pass':encodeURIComponent(localStorage.getItem('vai_pass')||'')});
 function askPass(){const p=prompt('Nhập mật khẩu ứng dụng:');if(p){localStorage.setItem('vai_pass',p);return true}return false}
 
 async function send(){
@@ -347,7 +348,7 @@ if(c.m.length)ask(c)}
 
 async function ask(c){
 const a={role:'assistant',text:''};c.m.push(a);busy=true;ctl=new AbortController();setBusy();renderAll();stopSpeak();
-const el=()=>msgs.lastElementChild.querySelector('.b');
+const el=()=>cur===c.id&&msgs.lastElementChild?msgs.lastElementChild.querySelector('.b'):null;
 try{
 const hist=c.m.slice(0,-1).filter(m=>!(m.role==='assistant'&&(!m.text||m.text.startsWith('⚠️')))).slice(-30);
 const body=hist.map((m,i)=>toParts(m,i>=hist.length-3));
@@ -369,7 +370,7 @@ if(j.error)throw new Error(j.error.message||'Lỗi từ Gemini');
 const cd=j.candidates&&j.candidates[0];if(!cd)continue;
 for(const p of(cd.content&&cd.content.parts)||[])if(p.text&&!p.thought)a.text+=p.text;
 const g=cd.groundingMetadata&&cd.groundingMetadata.groundingChunks;if(g)a.src=g.filter(x=>x.web).map(x=>({u:x.web.uri,t:x.web.title}));
-const e=el();if(e){e.innerHTML=md(hideTag(a.text));msgs.scrollTop=msgs.scrollHeight}}catch(er){if(er.message&&!(er instanceof SyntaxError))throw er}}}
+const e=el();if(e){const nb=msgs.scrollHeight-msgs.scrollTop-msgs.clientHeight<120;e.innerHTML=md(hideTag(a.text));if(nb)msgs.scrollTop=msgs.scrollHeight}}catch(er){if(er.message&&!(er instanceof SyntaxError))throw er}}}
 if(!a.text)a.text='(Không có phản hồi — nội dung có thể đã bị bộ lọc an toàn chặn.)'
 else harvest(a)
 }catch(e){
