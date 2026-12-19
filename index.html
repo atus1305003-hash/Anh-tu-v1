@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Anh Tu v1</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Anh Tu v1">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2563eb">
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--mut:#6b7280;--card:#f4f4f5;--bd:#e5e7eb;--ac:#2563eb}
+[data-theme=dark]{--bg:#121212;--fg:#ececec;--mut:#9ca3af;--card:#1f1f22;--bd:#2c2c30;--ac:#3b82f6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#app{height:100dvh;display:flex}
+#side{position:fixed;inset:0 auto 0 0;width:78%;max-width:320px;background:var(--card);transform:translateX(-100%);transition:.25s;z-index:20;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 12px 12px}
+#side.open{transform:none}
+#scrim{position:fixed;inset:0;background:#0006;z-index:10;display:none}
+#scrim.open{display:block}
+#newb{background:var(--ac);color:#fff;border-radius:12px;padding:12px;font-weight:600;margin-bottom:10px}
+#list{overflow:auto;flex:1}
+.it{display:flex;align-items:center;border-radius:10px;padding:2px 4px 2px 10px}
+.it.on{background:var(--bd)}
+.it span{flex:1;padding:10px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.it button{color:var(--mut);padding:8px}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{display:flex;align-items:center;justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;border-bottom:1px solid var(--bd)}
+header button{font-size:20px;padding:8px 12px}
+header b{font-size:17px;letter-spacing:.5px}
+#msgs{flex:1;overflow:auto;padding:14px 12px;-webkit-overflow-scrolling:touch}
+.m{max-width:760px;margin:0 auto 16px;display:flex;flex-direction:column}
+.m.u{align-items:flex-end}
+.b{padding:10px 14px;border-radius:18px;max-width:92%;word-wrap:break-word;overflow-wrap:anywhere}
+.u .b{background:var(--ac);color:#fff;border-bottom-right-radius:6px}
+.a .b{background:var(--card);border-bottom-left-radius:6px}
+.b pre{background:#0d1117;color:#e6edf3;padding:10px;border-radius:10px;overflow:auto;font-size:13px}
+.b code{font-family:ui-monospace,Menlo,monospace;font-size:.92em}
+.b :not(pre)>code{background:#8882;padding:1px 5px;border-radius:5px}
+.b ul{margin:6px 0;padding-left:20px}.b h3,.b h4{margin:8px 0 4px}.b a{color:var(--ac)}
+.tools{font-size:13px;color:var(--mut);padding:4px 6px}
+.src{font-size:12px;color:var(--mut);padding:4px 6px;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.chip{border:1px solid var(--bd);border-radius:16px;padding:8px 14px;font-size:14px}
+.hello{text-align:center;margin-top:12vh}.hello h1{margin:0 0 6px;font-size:30px;color:var(--ac)}.hello p{color:var(--mut);margin:0}
+#files{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px}
+.f{background:var(--card);border-radius:12px;padding:4px 10px;font-size:13px}
+footer{padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+.row{max-width:760px;margin:0 auto;display:flex;align-items:flex-end;gap:2px;background:var(--card);border-radius:24px;padding:4px 6px}
+.row button{font-size:20px;padding:8px;border-radius:50%;min-width:40px;height:40px}
+.row .tog.on,#mic.on{background:var(--ac);color:#fff}
+#send{background:var(--ac);color:#fff}#send:disabled{opacity:.4}
+textarea{flex:1;resize:none;border:0;outline:0;background:none;color:var(--fg);font:inherit;font-size:16px;padding:9px 6px;max-height:140px}
+.dots::after{content:"…";animation:d 1s infinite}@keyframes d{50%{opacity:.2}}
+</style>
+</head>
+<body>
+<div id="app">
+<aside id="side"><button id="newb">＋ Cuộc trò chuyện mới</button><div id="list"></div></aside>
+<div id="scrim"></div>
+<main>
+<header><button id="menu" aria-label="Lịch sử">☰</button><b>Anh Tu v1</b><button id="theme" aria-label="Sáng/tối">🌓</button></header>
+<div id="msgs"></div>
+<div id="files"></div>
+<footer>
+<div class="row">
+<button id="att" aria-label="Đính kèm">📎</button>
+<button id="web" class="tog" aria-label="Tìm kiếm Internet">🌐</button>
+<textarea id="inp" rows="1" placeholder="Nhắn cho Anh Tu v1…"></textarea>
+<button id="mic" aria-label="Giọng nói">🎤</button>
+<button id="send" aria-label="Gửi">➤</button>
+</div>
+<input type="file" id="fi" hidden multiple accept="image/*,.pdf,.docx,.txt,.md,.csv,.json,.py,.js,.html,.css">
+</footer>
+</main>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let chats=[];try{chats=JSON.parse(localStorage.vai_chats||'[]')}catch{}
+let cur=localStorage.vai_cur||null,pending=[],busy=false,useWeb=false;
+const msgs=$('#msgs'),inp=$('#inp'),fi=$('#fi');
+if(!chats.find(c=>c.id===cur))cur=null;
+
+/* Giao diện sáng/tối */
+function setTheme(t){document.documentElement.dataset.theme=t;localStorage.vai_theme=t;document.querySelector('meta[name=theme-color]').content=t==='dark'?'#121212':'#2563eb'}
+setTheme(localStorage.vai_theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+$('#theme').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+
+/* Markdown gọn nhẹ (an toàn: escape trước) */
+function md(s){const bl=[];
+s=s.replace(/```\w*\n?([\s\S]*?)(```|$)/g,(_,c)=>{bl.push('<pre><code>'+esc(c)+'</code></pre>');return '\u0000'+(bl.length-1)+'\u0000'});
+s=esc(s).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>')
+.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
+.replace(/^#{3,} (.*)$/gm,'<h4>$1</h4>').replace(/^#{1,2} (.*)$/gm,'<h3>$1</h3>')
+.replace(/^\s*(?:[-*]|\d+\.) (.*)$/gm,'<li>$1</li>').replace(/(<li>.*<\/li>\n?)+/g,m=>'<ul>'+m.replace(/\n/g,'')+'</ul>')
+.replace(/\n/g,'<br>');
+return s.replace(/\u0000(\d+)\u0000/g,(_,i)=>bl[i])}
+
+const save=()=>{try{localStorage.vai_chats=JSON.stringify(chats.map(c=>({id:c.id,t:c.t,m:c.m.map(m=>({role:m.role,text:m.text,names:m.names,src:m.src}))})));localStorage.vai_cur=cur||''}catch{}};
+const chat=()=>chats.find(c=>c.id===cur);
+
+function renderList(){$('#list').innerHTML=chats.map(c=>`<div class="it ${c.id===cur?'on':''}"><span data-o="${c.id}">${esc(c.t||'Cuộc trò chuyện mới')}</span><button data-d="${c.id}" aria-label="Xóa">🗑</button></div>`).join('')}
+$('#list').onclick=e=>{const o=e.target.dataset.o,d=e.target.dataset.d;
+if(o){cur=o;side(false);renderAll();save()}
+if(d&&confirm('Xóa cuộc trò chuyện này?')){chats=chats.filter(c=>c.id!==d);if(cur===d)cur=null;renderAll();save()}};
+
+function bubble(m){const u=m.role==='user';
+let h=`<div class="m ${u?'u':'a'}">`;
+if(u&&m.names&&m.names.length)h+=`<div class="tools">📎 ${esc(m.names.join(', '))}</div>`;
+h+=`<div class="b">${m.text?md(m.text):'<span class="dots"></span>'}</div>`;
+if(m.src&&m.src.length)h+=`<div class="src">Nguồn: ${m.src.slice(0,5).map(s=>`<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t||s.u)}</a>`).join(' · ')}</div>`;
+if(!u&&m.text)h+=`<div class="tools"><button data-c="1">Sao chép</button></div>`;
+return h+'</div>'}
+function renderMsgs(){const c=chat();
+if(!c||!c.m.length){msgs.innerHTML=`<div class="hello"><h1>Anh Tu v1</h1><p>Xin chào! Tôi có thể giúp gì cho bạn hôm nay?</p><div class="chips">${['Giải thích AI là gì cho người mới','Viết email xin nghỉ phép','Tóm tắt một tài liệu PDF','Viết hàm Python sắp xếp danh sách'].map(t=>`<button class="chip">${t}</button>`).join('')}</div></div>`;return}
+msgs.innerHTML=c.m.map(bubble).join('');msgs.scrollTop=msgs.scrollHeight}
+msgs.onclick=e=>{if(e.target.classList.contains('chip')){inp.value=e.target.textContent;send()}
+if(e.target.dataset.c){const t=e.target.closest('.m').querySelector('.b').innerText;navigator.clipboard&&navigator.clipboard.writeText(t);e.target.textContent='Đã chép ✓'}};
+function renderFiles(){$('#files').innerHTML=pending.map((f,i)=>`<span class="f">${esc(f.name)} <button data-r="${i}">✕</button></span>`).join('')}
+$('#files').onclick=e=>{if(e.target.dataset.r!==undefined){pending.splice(+e.target.dataset.r,1);renderFiles()}};
+const renderAll=()=>{renderList();renderMsgs()};
+
+function newChat(){const c={id:String(Date.now()),t:'',m:[]};chats.unshift(c);cur=c.id;return c}
+$('#newb').onclick=()=>{if(!chat()||chat().m.length)newChat();side(false);renderAll();save()};
+function side(o){$('#side').classList.toggle('open',o);$('#scrim').classList.toggle('open',o)}
+$('#menu').onclick=()=>side(true);$('#scrim').onclick=()=>side(false);
+
+/* Tệp đính kèm: ảnh/PDF gửi cho AI nhìn trực tiếp; Word đọc chữ ngay trên máy; văn bản/mã gửi nguyên văn */
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+const loadM=()=>window.mammoth?0:new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+$('#att').onclick=()=>fi.click();
+fi.onchange=async()=>{for(const f of fi.files){try{
+if(f.size>12e6){alert(f.name+': quá lớn (tối đa 12MB)');continue}
+if(f.name.toLowerCase().endsWith('.docx')){await loadM();const r=await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});pending.push({name:f.name,txt:r.value})}
+else if(f.type.startsWith('image/')||f.type==='application/pdf')pending.push({name:f.name,mime:f.type,data:await b64(f)});
+else pending.push({name:f.name,txt:await f.text()})
+}catch{alert('Không đọc được tệp '+f.name)}}fi.value='';renderFiles()};
+
+$('#web').onclick=()=>{useWeb=!useWeb;$('#web').classList.toggle('on',useWeb)};
+
+/* Giọng nói (nếu thiết bị hỗ trợ) */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+$('#mic').onclick=()=>{if(!SR){alert('Chế độ này chưa hỗ trợ giọng nói trực tiếp. Hãy bấm biểu tượng micro trên bàn phím iPhone để đọc.');return}
+if(rec){rec.stop();return}
+rec=new SR();rec.lang='vi-VN';rec.interimResults=true;const base=inp.value?inp.value+' ':'';
+rec.onresult=e=>{inp.value=base+[...e.results].map(r=>r[0].transcript).join('');fit()};
+rec.onend=()=>{rec=null;$('#mic').classList.remove('on')};rec.onerror=()=>{};
+try{rec.start();$('#mic').classList.add('on')}catch{rec=null}};
+
+function fit(){inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,140)+'px'}
+inp.oninput=fit;
+const setBusy=()=>{$('#send').disabled=busy};
+$('#send').onclick=send;
+
+function toParts(m){const p=[];
+(m.files||[]).forEach(f=>f.txt!=null?p.push({text:`[Nội dung tệp "${f.name}"]\n${f.txt}`}):p.push({inlineData:{mimeType:f.mime,data:f.data}}));
+if(!m.files&&m.names&&m.names.length)p.push({text:`[Đã đính kèm trước đó: ${m.names.join(', ')}]`});
+p.push({text:m.text||'Hãy phân tích tệp đính kèm.'});return{role:m.role,parts:p}}
+
+async function send(){
+const t=inp.value.trim();if((!t&&!pending.length)||busy)return;
+if(!chat())newChat();const c=chat();
+c.m.push({role:'user',text:t,files:pending,names:pending.map(f=>f.name)});
+if(!c.t)c.t=(t||pending[0].name).slice(0,40);
+pending=[];inp.value='';fit();renderFiles();
+const a={role:'assistant',text:''};c.m.push(a);renderAll();busy=true;setBusy();
+const el=()=>msgs.lastElementChild.querySelector('.b');
+try{
+const body=c.m.slice(0,-1).filter(m=>!(m.role==='assistant'&&(!m.text||m.text.startsWith('⚠️')))).slice(-30).map(toParts);
+const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json','x-app-pass':localStorage.vai_pass||''},body:JSON.stringify({messages:body,search:useWeb})});
+if(r.status===401){const p=prompt('Nhập mật khẩu ứng dụng:');if(p)localStorage.vai_pass=p;throw new Error('Cần mật khẩu ứng dụng. Hãy gửi lại tin nhắn.')}
+if(!r.ok){let e=await r.text();try{e=JSON.parse(e).error||e}catch{}throw new Error(typeof e==='string'?e:JSON.stringify(e))}
+const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;
+try{const j=JSON.parse(line.slice(5)),cd=j.candidates&&j.candidates[0];if(!cd)continue;
+for(const p of(cd.content&&cd.content.parts)||[])if(p.text&&!p.thought)a.text+=p.text;
+const g=cd.groundingMetadata&&cd.groundingMetadata.groundingChunks;if(g)a.src=g.filter(x=>x.web).map(x=>({u:x.web.uri,t:x.web.title}));
+el().innerHTML=md(a.text);msgs.scrollTop=msgs.scrollHeight}catch{}}}
+if(!a.text)a.text='(Không có phản hồi — nội dung có thể đã bị bộ lọc an toàn chặn.)'
+}catch(e){a.text+=(a.text?'\n\n':'')+'⚠️ '+(e.message||'Lỗi kết nối')}
+busy=false;setBusy();save();renderAll()}
+
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!/iPhone|iPad|Android/.test(navigator.userAgent)){e.preventDefault();send()}});
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+renderAll();
+</script>
+</body>
+</html>
